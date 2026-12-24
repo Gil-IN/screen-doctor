@@ -1,8 +1,10 @@
 import argparse
+import json
 from pathlib import Path
 import cv2
 from . import evaluate as ev
 from .fourier import draw_spectra, remove_grid
+from .handheld import analyse_handheld, draw
 from .patterns import COLOURS, write_patterns
 from .pipeline import analyse, draw_map, save_json
 from .simulate import scene
@@ -13,7 +15,7 @@ def size(text):
     return int(w), int(h)
 
 
-def load_photos(folder):
+def load_photos(folder, same_size=True):
     photos = {}
     for name in COLOURS:
         for ext in ("png", "jpg", "jpeg"):
@@ -23,7 +25,7 @@ def load_photos(folder):
                 break
     if "white" not in photos:
         raise SystemExit(f"{folder} needs at least white.jpg or white.png")
-    if len({p.shape for p in photos.values()}) > 1:
+    if same_size and len({p.shape for p in photos.values()}) > 1:
         raise SystemExit("all photos must have the same size (do not move or rotate the camera)")
     return photos
 
@@ -43,6 +45,9 @@ def main(argv=None):
                    help="screen corners x y: top-left, top-right, bottom-right, bottom-left")
     p.add_argument("--fourier", action="store_true",
                    help="notch-filter the photos first (for comparison; usually worse)")
+    p.add_argument("--out", default="report")
+    p = sub.add_parser("handheld", help="combine real photos taken without a tripod")
+    p.add_argument("folder", help="needs corners.json with rough screen corners per photo")
     p.add_argument("--out", default="report")
     p = sub.add_parser("evaluate", help="measure accuracy on simulated screens")
     p.add_argument("--scenes", type=int, default=10)
@@ -75,6 +80,26 @@ def main(argv=None):
         print("defects:", result["counts"] or "none")
         print(f"cracked: {result['cracked_percent']}%   "
               f"largest clean work area: {result['work_area_percent']}%")
+        print(f"see {a.out}/map.png and {a.out}/report.json")
+    elif a.cmd == "handheld":
+        file = Path(a.folder) / "corners.json"
+        if not file.exists():
+            raise SystemExit(f"{file} is missing (see examples/broken-laptop)")
+        corners = json.loads(file.read_text())
+        photos = load_photos(a.folder, same_size=False)
+        missing = set(photos) - set(corners)
+        if missing:
+            raise SystemExit(f"{file} has no corners for: {', '.join(sorted(missing))}")
+        result, *layers = analyse_handheld(photos, corners)
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        save_json(result, f"{a.out}/report.json")
+        cv2.imwrite(f"{a.out}/map.png", draw(result, *layers))
+        for k in ("alignment", "agreement_iou", "overexposed_photos", "damaged_percent",
+                  "damaged_or_glowing_percent"):
+            print(f"{k}: {result[k]}")
+        print("broken rows:", [r["position"] for r in result["rows"]],
+              " broken columns:", [c["position"] for c in result["columns"]])
+        print("largest clean area:", result["work_area_bright_content"])
         print(f"see {a.out}/map.png and {a.out}/report.json")
     elif a.cmd == "clean":
         photo = cv2.imread(a.photo)

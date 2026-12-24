@@ -10,9 +10,14 @@ rows and columns, cracks, and the largest clean rectangle you can still work in.
 *Left: simulated photo. Right: result. Red is dead, orange a dead subpixel,
 purple stuck on, blue a broken line, green the largest clean work area.*
 
-It started with a real broken laptop screen. Here is that screen, from one photo:
+It started with a real broken laptop screen. Here is that screen, mapped from
+five hand-held photos:
 
-![Real cracked screen and its damage map](docs/images/real.png)
+![Damage map of a real cracked screen](docs/images/broken-laptop.jpg)
+
+*Red: dead on bright content. Blue: cracks that leak backlight, visible on dark
+content. Purple: broken rows and columns. Green: largest area without red.
+Dark blue: largest area without either.*
 
 ## Try it
 
@@ -23,10 +28,10 @@ screendoctor analyse photos           # writes report/map.png, report/report.jso
 pytest
 ```
 
-The real photo above:
+The real screen above:
 
 ```
-screendoctor analyse examples/real --grid 480x180 --corners 15 40 1980 70 1955 745 15 745
+screendoctor handheld examples/broken-laptop
 ```
 
 ## Test your own screen
@@ -40,6 +45,10 @@ screendoctor analyse examples/real --grid 480x180 --corners 15 40 1980 70 1955 7
 
 Only white is required, but stuck pixels need black. Keep at least 3 camera
 pixels per grid cell.
+
+No tripod? Put rough screen corners for each photo in `corners.json` (see
+`examples/broken-laptop`) and use `screendoctor handheld folder`. It aligns the
+photos by their cracks.
 
 ## How it works
 
@@ -73,10 +82,24 @@ picture. That is `screendoctor clean photo.jpg out.png`:
 
 Below 2 samples per cell both methods fall apart, as the sampling theorem predicts.
 
+### On the real screen
+
+There is no ground truth, so the check is whether separate photos agree. Overlap
+(IoU) of the damage found in each pair: white/red 0.82, red/green 0.63,
+white/green 0.60. The blue photo is overexposed and gets no vote.
+
+- Two broken rows show in all four usable photos, and three broken columns in at
+  least two. They are thinner than a grid cell, and an earlier version missed the
+  row. Combining samples along the whole line brings them out of the noise.
+- Several cracks show only on black, where they leak backlight. A white test
+  alone would call that part of the screen clean.
+
 ## Limits
 
 - The accuracy figures come from a simulator, which is kinder than a real camera.
-  The real photo has no ground truth, so it is a demonstration, not a measurement.
-- In the real photo, the thin line across the screen is missed because it is much
-  narrower than a cell, and speckled crack edges are reported as separate pixels.
-- The camera's colour filters are assumed not to mix red, green and blue.
+- The line threshold was tuned on the same real photos it is shown on. It needs
+  testing on another screen.
+- On the black photo, room reflections can look like glowing cracks. Shoot in the dark.
+- Hand-held mode maps damage. It does not classify single pixels.
+- The camera's colour filters are assumed not to mix red, green and blue. Phones
+  do mix them: the red pattern was photographed as orange.
