@@ -12,7 +12,8 @@ from .fourier import remove_grid
 from .geometry import find_screen, rectify
 
 COLOUR = {"dead_pixel": (0, 0, 255), "dead_subpixel": (0, 140, 255), "stuck_pixel": (255, 0, 200),
-          "dead_row": (255, 120, 0), "dead_column": (255, 120, 0), "crack": (40, 40, 200)}
+          "dead_row": (255, 120, 0), "dead_column": (255, 120, 0),
+          "stuck_row": (200, 0, 120), "stuck_column": (200, 0, 120), "crack": (40, 40, 200)}
 
 
 def analyse(photos, panel_size, corners=None, fourier=False, **options):
@@ -48,7 +49,7 @@ def draw_map(result, cells, damage, scale=4):
     img[red] = (0.4 * img[red] + 0.6 * np.array(COLOUR["crack"])).astype(np.uint8)
     for d in result["defects"]:
         x, y, bw, bh = (d[k] * scale for k in "xywh")
-        if d["kind"] in ("dead_row", "dead_column"):
+        if d["kind"].endswith(("_row", "_column")):
             cv2.rectangle(img, (x, y), (x + bw - 1, y + bh - 1), COLOUR[d["kind"]], -1)
         elif d["kind"] != "crack":
             cv2.circle(img, (x + bw // 2, y + bh // 2), 3 * scale, COLOUR[d["kind"]], 2, cv2.LINE_AA)

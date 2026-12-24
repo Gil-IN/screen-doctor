@@ -2,7 +2,8 @@
 from .pipeline import analyse
 from .simulate import scene
 
-KINDS = ("dead_pixel", "dead_subpixel", "stuck_pixel", "dead_row", "dead_column", "crack")
+KINDS = ("dead_pixel", "dead_subpixel", "stuck_pixel", "dead_row", "dead_column",
+         "stuck_row", "stuck_column", "crack")
 
 
 def match(truth, found, tol=1.5):
@@ -30,6 +31,11 @@ def match(truth, found, tol=1.5):
     return score
 
 
+def add(total, score):
+    for k, v in score.items():
+        total[k] = [a + b for a, b in zip(total[k], v)]
+
+
 def evaluate(scenes=10, fourier=False, seed=1000, **camera):
     total = {k: [0, 0, 0] for k in KINDS}
     failed = 0
@@ -39,8 +45,7 @@ def evaluate(scenes=10, fourier=False, seed=1000, **camera):
             found = analyse(photos, (240, 135), fourier=fourier)[0]["defects"]
         except ValueError:              # screen outline not found
             failed, found = failed + 1, []
-        for k, v in match(truth, found).items():
-            total[k] = [a + b for a, b in zip(total[k], v)]
+        add(total, match(truth, found))
     return total, failed
 
 

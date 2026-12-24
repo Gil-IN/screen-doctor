@@ -3,12 +3,12 @@
 Photograph a screen, get a map of its defects: dead and stuck pixels, broken
 rows and columns, cracks, and the largest clean rectangle you can still work in.
 
-[מדריך לימוד בעברית](docs/guide.he.md)
+[מסמך הפרויקט בעברית](docs/project.he.md)
 
 ![Simulated photo and the resulting map](docs/images/simulated.png)
 
 *Left: simulated photo. Right: result. Red is dead, orange a dead subpixel,
-purple stuck on, blue a broken line, green the largest clean work area.*
+purple stuck on, blue a broken line, a purple line a column stuck on, green the largest clean work area.*
 
 It started with a real broken laptop screen. Here is that screen, mapped from
 five hand-held photos:
@@ -61,26 +61,39 @@ photos by their cracks.
 
 ## Results
 
-Measured on 20 simulated screens per row (340 defects), with
+Measured on 20 simulated screens per row (360 defects), with
 `screendoctor evaluate --scenes 20 --distance N`.
 
 | Camera pixels per cell | Averaging: recall / precision | Fourier notch first: recall / precision |
 |---|---|---|
-| 4.3 | 100.0% / 98.6% | 99.1% / 89.4% |
-| 2.7 | 100.0% / 98.6% | 96.5% / 50.5% |
-| 1.7 | 83.5% / 71.7% | 53.8% / 12.3% |
+| 4.3 | 100.0% / 100.0% | 97.2% / 80.1% |
+| 2.7 | 99.4% / 98.6% | 94.7% / 52.8% |
+| 1.7 | 88.6% / 73.0% | 57.8% / 11.7% |
 
-**The Fourier filter made detection worse.** I expected it to help. But once the
-photo is straightened, the grid's period is known exactly, and averaging over one
-period cancels it. The notch filter has to guess where the peaks are, and it
-removes part of each defect along with them.
+![Accuracy against camera distance](docs/images/exp_distance.png)
+
+**The Fourier filter made detection worse**, against the original expectation.
+Once the photo is straightened, the grid's period is known exactly, and averaging
+over one period cancels it. The notch filter has to guess where the peaks are, and
+it removes part of each defect along with them. Both methods degrade below about
+2 camera pixels per cell, as the sampling theorem predicts.
 
 It is still the right tool when the grid is unknown and a person will look at the
 picture. That is `screendoctor clean photo.jpg out.png`:
 
 ![Close-up before and after the notch filter](docs/images/clean.png)
 
-Below 2 samples per cell both methods fall apart, as the sampling theorem predicts.
+### Design experiments
+
+`screendoctor experiments` reruns these and redraws every graph.
+
+| Question | Answer |
+|---|---|
+| Which threshold? | 0.6 balances best on poor photos: 97% recall, 86% precision |
+| How exact must the corners be? | 1 px off costs nothing; 4 px (about a cell) drops dead-pixel recall to 75% |
+| How long must a faint line be? | At half the noise of one sample, about 1,200 samples; the score grows with the square root of length |
+
+![A line hidden in noise](docs/images/exp_line.png)
 
 ### On the real screen
 
@@ -100,6 +113,7 @@ white/green 0.60. The blue photo is overexposed and gets no vote.
 - The line threshold was tuned on the same real photos it is shown on. It needs
   testing on another screen.
 - On the black photo, room reflections can look like glowing cracks. Shoot in the dark.
+- Stuck rows are supported, but accuracy was measured on stuck columns only.
 - Hand-held mode maps damage. It does not classify single pixels.
 - The camera's colour filters are assumed not to mix red, green and blue. Phones
   do mix them: the red pattern was photographed as orange.

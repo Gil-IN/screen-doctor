@@ -8,7 +8,7 @@ from screendoctor.fourier import remove_grid
 from screendoctor.geometry import find_screen
 from screendoctor.simulate import scene
 
-NONE = dict(pixels=0, subpixels=0, stuck=0, lines=0, cracks=0)
+NONE = dict(pixels=0, subpixels=0, stuck=0, lines=0, cracks=0, stuck_lines=0)
 
 
 def test_notch_removes_grid_but_keeps_a_spot():
@@ -40,6 +40,14 @@ def test_line_through_a_crack_does_not_split_it():
     white[:, 40] = 0
     defects, _ = detect({"white": white})
     assert sorted(d.kind for d in defects) == ["crack", "dead_column"]
+
+
+def test_stuck_line_through_a_crack():
+    white, black = np.full((60, 80, 3), 200, np.uint8), np.zeros((60, 80, 3), np.uint8)
+    white[20:40, 30:50] = 0
+    white[:, 40, 2] = black[:, 40, 2] = 200
+    defects, _ = detect({"white": white, "black": black})
+    assert sorted(d.kind for d in defects) == ["crack", "stuck_column"]
 
 
 def test_largest_rectangle_matches_brute_force():

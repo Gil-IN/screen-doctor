@@ -5,7 +5,8 @@ from .detect import Defect
 from .patterns import solid
 
 
-def random_defects(rng, w, h, pixels=6, subpixels=4, stuck=4, lines=2, cracks=1):
+def random_defects(rng, w, h, pixels=6, subpixels=4, stuck=4, lines=2, cracks=1,
+                   stuck_lines=1):
     """Return (defects, off, on): off/on are per-cell, per-channel masks."""
     off, on = np.zeros((h, w, 3), bool), np.zeros((h, w, 3), bool)
     truth, used = [], np.zeros((h, w), np.uint8)
@@ -39,6 +40,14 @@ def random_defects(rng, w, h, pixels=6, subpixels=4, stuck=4, lines=2, cracks=1)
         else:
             x = int(rng.integers(5, w - 5)); off[:, x] = True; used[:, x] = 1
             truth.append(Defect("dead_column", x, 0, 1, h))
+    for i in range(stuck_lines):
+        c = int(rng.integers(3))
+        if i % 2:
+            y = int(rng.integers(5, h - 5)); on[y, :, c] = True; used[y] = 1
+            truth.append(Defect("stuck_row", 0, y, w, 1))
+        else:
+            x = int(rng.integers(5, w - 5)); on[:, x, c] = True; used[:, x] = 1
+            truth.append(Defect("stuck_column", x, 0, 1, h))
     for _ in range(pixels):
         x, y = free_spot(); off[y, x] = True
         truth.append(Defect("dead_pixel", x, y, 1, 1))

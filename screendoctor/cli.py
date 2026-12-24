@@ -51,13 +51,16 @@ def main(argv=None):
     p.add_argument("--out", default="report")
     p = sub.add_parser("evaluate", help="measure accuracy on simulated screens")
     p.add_argument("--scenes", type=int, default=10)
-    p.add_argument("--seed", type=int, default=5000)
+    p.add_argument("--seed", type=int, default=20000)
     p.add_argument("--distance", type=float, default=4.3, metavar="PX",
                    help="camera pixels per screen cell; smaller means farther away")
     p.add_argument("--noise", type=float, default=3.0)
     p = sub.add_parser("clean", help="remove the pixel grid and moire from one photo")
     p.add_argument("photo"); p.add_argument("out")
     p.add_argument("--spectrum", metavar="PNG", help="also save the spectrum before and after")
+    p = sub.add_parser("experiments", help="rerun the experiments and draw their graphs")
+    p.add_argument("--out", default="docs/images")
+    p.add_argument("--scenes", type=int, default=10)
     a = ap.parse_args(argv)
 
     if a.cmd == "patterns":
@@ -101,6 +104,9 @@ def main(argv=None):
               " broken columns:", [c["position"] for c in result["columns"]])
         print("largest clean area:", result["work_area_bright_content"])
         print(f"see {a.out}/map.png and {a.out}/report.json")
+    elif a.cmd == "experiments":
+        from .experiments import run_all              # needs matplotlib
+        run_all(a.out, a.scenes)
     elif a.cmd == "clean":
         photo = cv2.imread(a.photo)
         if photo is None:

@@ -20,7 +20,8 @@ def test_faint_line_is_found_only_by_combining_along_it():
 
 def test_moved_camera_photos_are_aligned():
     rng = np.random.default_rng(4)
-    _, off, on = random_defects(rng, 240, 135, pixels=0, subpixels=0, stuck=0, lines=2, cracks=3)
+    _, off, on = random_defects(rng, 240, 135, pixels=0, subpixels=0, stuck=0, lines=2, cracks=3,
+                                stuck_lines=0)
     photos, true = {}, {}
     for n in ("white", "red", "green"):
         photos[n], true[n] = photograph(panel_light(solid(n, 240, 135), off, on), rng, tilt=.04)

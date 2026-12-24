@@ -8,7 +8,8 @@ BGR = ("blue", "green", "red")
 
 @dataclass
 class Defect:
-    kind: str     # dead_pixel, dead_subpixel, stuck_pixel, dead_row, dead_column, crack
+    kind: str     # dead_pixel, dead_subpixel, stuck_pixel, dead_row, dead_column, stuck_row,
+                  # stuck_column, crack
     x: int
     y: int
     w: int
@@ -47,14 +48,14 @@ def _lines(mask, axis, coverage=0.75):
     return np.flatnonzero((frac > coverage) & (near < 0.5))
 
 
-def _pull_lines(mask, detail, out):
+def _pull_lines(mask, detail, out, kind="dead"):
     mask = mask.copy()
     rows, cols = _lines(mask, 1), _lines(mask, 0)
     h, w = mask.shape
     for r in rows:
-        out.append(Defect("dead_row", 0, int(r), w, 1, detail))
+        out.append(Defect(f"{kind}_row", 0, int(r), w, 1, detail))
     for c in cols:
-        out.append(Defect("dead_column", int(c), 0, 1, h, detail))
+        out.append(Defect(f"{kind}_column", int(c), 0, 1, h, detail))
     # Erase each line, but keep it where it passes through a crack; otherwise
     # one crack would be cut into two.
     for r in rows:
@@ -81,6 +82,16 @@ def detect(cells, dark=0.6, lit=0.35, max_pixel_area=4):
         on = (glow - np.median(glow, (0, 1))) / np.maximum(full, 1) > lit
 
     defects, damage = [], np.zeros((h, w), bool)
+    # A line stuck on also lights up where it crosses a crack. Restore the crack
+    # there from both sides, and ignore the line's blur in the cells beside it.
+    for c, name in enumerate(BGR):
+        first = len(defects)
+        on[..., c] = _pull_lines(on[..., c], name, defects, "stuck")
+        for d in defects[first:]:
+            m, i = (off[..., c], d.y) if d.kind == "stuck_row" else (off[..., c].T, d.x)
+            m[i] = m[max(i - 1, 0)] & m[min(i + 1, len(m) - 1)]
+            glow = on[..., c] if d.kind == "stuck_row" else on[..., c].T
+            glow[max(i - 1, 0):i + 2] = False
     dead = _pull_lines(off.all(-1), "dark", defects)
     n, lab, stat, _ = cv2.connectedComponentsWithStats(dead.astype(np.uint8), connectivity=8)
     for i in range(1, n):
