@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "screen-doctor"
+version = "0.1.0"
+description = "Find and classify display defects from photos"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python-headless"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+screendoctor = "screendoctor.cli:main"
+
+[tool.setuptools]
+packages = ["screendoctor"]
